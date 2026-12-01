@@ -8,6 +8,7 @@ const contentTypes: Record<string, string> = {
   ".jpg": "image/jpeg",
   ".png": "image/png",
   ".webp": "image/webp",
+  ".pdf": "application/pdf",
 };
 
 export async function GET(_request: Request, { params }: { params: Promise<{ category: string; filename: string }> }) {
@@ -15,7 +16,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ cat
   if ("response" in auth) return auth.response;
   const { category, filename } = await params;
   const extension = path.extname(filename).toLowerCase();
-  if (!/^(cattle|breeding|profile-pictures|report-logos)$/.test(category) || !/^[0-9a-f-]+\.(jpg|png|webp)$/i.test(filename) || !contentTypes[extension]) return new NextResponse("Not found", { status: 404 });
+  if (!/^(cattle|breeding|profile-pictures|report-logos)$/.test(category) || !/^[0-9a-f-]+\.(jpg|png|webp|pdf)$/i.test(filename) || !contentTypes[extension]) return new NextResponse("Not found", { status: 404 });
   try {
     let bytes: Buffer;
     try {

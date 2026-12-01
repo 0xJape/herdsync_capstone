@@ -118,6 +118,7 @@ export async function GET(request: NextRequest) {
     { label: "Sold", value: filteredRecords.filter((animal) => !animal.archived_at && animal.status === "sold").length },
     { label: "Culled", value: filteredRecords.filter((animal) => !animal.archived_at && animal.status === "culled").length },
     { label: "Deceased", value: filteredRecords.filter((animal) => !animal.archived_at && animal.status === "deceased").length },
+    { label: "Slaughtered", value: filteredRecords.filter((animal) => !animal.archived_at && animal.status === "slaughtered").length },
     { label: "Transferred Out", value: filteredRecords.filter((animal) => !animal.archived_at && animal.status === "transferred_out").length },
     { label: "Archived", value: filteredRecords.filter((animal) => Boolean(animal.archived_at)).length },
   ];

@@ -1,16 +1,69 @@
 export const breeds = ["Brahman", "Angus", "Holstein", "Native/Carabao", "Crossbreed"] as const;
-export const livestockStatuses = ["active", "sold", "culled", "deceased", "transferred_out"] as const;
+export const livestockStatuses = ["active", "sold", "culled", "deceased", "slaughtered", "transferred_out"] as const;
 export const healthStatuses = ["excellent", "good", "fair", "poor"] as const;
 export const birthTypes = ["Single", "Twins", "Triplets", "Quadruplets"] as const;
 export const calfVigorScores = ["1 - Weak", "2 - Below average", "3 - Normal", "4 - Vigorous"] as const;
 export const calvingDifficultyScores = ["1 - No assistance", "2 - Easy pull", "3 - Hard pull", "4 - Surgery"] as const;
 export const acquisitionTypes = ["born_on_farm", "purchased", "donated", "transferred_in"] as const;
 export const quarantineStatuses = ["not_required", "active", "released"] as const;
+export const maxAcquisitionDocuments = 5;
+export type AcquisitionDocument = { url: string; name: string };
+export const maxIntakeVaccinations = 10;
+export const vaccinationRoutes = ["IM", "SC", "IV", "Oral", "Topical", "Nasal"] as const;
+export type IntakeVaccination = {
+  medication_name: string;
+  record_date: string;
+  dose: string;
+  administration_route: string;
+  veterinarian: string;
+  next_due_date: string | null;
+  notes: string | null;
+};
+
+export function normalizeIntakeVaccinations(value: unknown): IntakeVaccination[] {
+  if (!Array.isArray(value)) return [];
+  const text = (item: unknown) => typeof item === "string" ? item.trim() : "";
+  return value.map((entry) => {
+    const item = entry && typeof entry === "object" ? entry as Record<string, unknown> : {};
+    return {
+      medication_name: text(item.medication_name),
+      record_date: text(item.record_date),
+      dose: text(item.dose),
+      administration_route: text(item.administration_route),
+      veterinarian: text(item.veterinarian),
+      next_due_date: text(item.next_due_date) || null,
+      notes: text(item.notes) || null,
+    };
+  });
+}
+
+export function validateIntakeVaccinations(entries: IntakeVaccination[], today = new Date().toISOString().slice(0, 10)) {
+  if (entries.length > maxIntakeVaccinations) return `Up to ${maxIntakeVaccinations} vaccination records are allowed`;
+  const seen = new Set<string>();
+  for (const [index, entry] of entries.entries()) {
+    const label = `Vaccination ${index + 1}`;
+    if (!entry.medication_name || entry.medication_name.length > 200) return `${label}: product is required and must be at most 200 characters`;
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(entry.record_date) || Number.isNaN(Date.parse(`${entry.record_date}T00:00:00Z`))) return `${label}: a valid date given is required`;
+    if (entry.record_date > today) return `${label}: date given cannot be in the future`;
+    const amount = Number.parseFloat(entry.dose);
+    if (!entry.dose || !Number.isFinite(amount) || amount <= 0 || amount > 1000) return `${label}: dose must be greater than 0 and no more than 1000`;
+    if (entry.dose.length > 100) return `${label}: dose must be at most 100 characters`;
+    if (!vaccinationRoutes.includes(entry.administration_route as typeof vaccinationRoutes[number])) return `${label}: choose a valid route of administration`;
+    if (!entry.veterinarian || entry.veterinarian.length > 100) return `${label}: administered by is required and must be at most 100 characters`;
+    if (entry.next_due_date && (!/^\d{4}-\d{2}-\d{2}$/.test(entry.next_due_date) || Number.isNaN(Date.parse(`${entry.next_due_date}T00:00:00Z`)))) return `${label}: next due date is invalid`;
+    if (entry.next_due_date && entry.next_due_date <= entry.record_date) return `${label}: next due date must be after the date given`;
+    if (entry.notes && entry.notes.length > 50) return `${label}: notes must be at most 50 characters`;
+    const key = [entry.medication_name.toLowerCase(), entry.record_date, entry.dose.toLowerCase(), entry.administration_route, entry.veterinarian.toLowerCase()].join("|");
+    if (seen.has(key)) return `${label}: duplicates another vaccination entry`;
+    seen.add(key);
+  }
+  return null;
+}
 
 export const livestockFields = [
   "name", "sex", "breed", "birth_date", "birth_weight_kg", "current_weight_kg",
   "color_markings", "status", "acquisition_date", "acquisition_type", "notes", "purchased", "seller",
-  "seller_contact", "seller_address", "previous_farm", "purchase_price", "birth_type", "calf_vigor",
+  "seller_contact", "seller_address", "previous_farm", "purchase_price", "acquisition_remarks", "acquisition_documents", "birth_type", "calf_vigor",
   "calving_difficulty", "weaning_date", "management_decision", "quarantine_status",
   "has_calved", "sire_id", "dam_id",
   "vaccination_treatment_history", "body_condition_score", "health_status", "physical_assessment_notes",
@@ -41,6 +94,7 @@ export function normalizeLivestock(body: Record<string, unknown>) {
   if ("purchased" in normalized) normalized.purchased = normalized.purchased === true;
   if ("has_calved" in normalized) normalized.has_calved = normalized.has_calved === true;
   if ("photo_urls" in normalized) normalized.photo_urls = Array.isArray(normalized.photo_urls) ? normalized.photo_urls : [];
+  if ("acquisition_documents" in normalized) normalized.acquisition_documents = Array.isArray(normalized.acquisition_documents) ? normalized.acquisition_documents : [];
   for (const field of ["birth_weight_kg", "current_weight_kg", "purchase_price", "body_condition_score"] as const) {
     if (normalized[field] !== null && normalized[field] !== undefined) normalized[field] = Number(normalized[field]);
   }
@@ -62,6 +116,17 @@ export function validateLivestock(body: Record<string, unknown>) {
   if (body.birth_weight_kg != null && (!Number.isFinite(Number(body.birth_weight_kg)) || Number(body.birth_weight_kg) <= 0 || Number(body.birth_weight_kg) > 1000)) return "Birth weight must be from 0.01 to 1,000 kg";
   if (body.purchase_price != null && (!Number.isFinite(Number(body.purchase_price)) || Number(body.purchase_price) <= 0 || Number(body.purchase_price) > 100000000)) return "Purchase price must be from ₱0.01 to ₱100,000,000";
   const acquisitionType = String(body.acquisition_type ?? "born_on_farm");
+  const acquisitionDocuments = body.acquisition_documents ?? [];
+  if (body.acquisition_remarks != null && (typeof body.acquisition_remarks !== "string" || body.acquisition_remarks.length > 500)) return "Acquisition remarks must be at most 500 characters";
+  if (acquisitionType === "born_on_farm" && String(body.acquisition_remarks ?? "").trim()) return "Acquisition remarks are only for purchased, donated, or transferred cattle";
+  if (!Array.isArray(acquisitionDocuments) || acquisitionDocuments.length > maxAcquisitionDocuments) return `Up to ${maxAcquisitionDocuments} acquisition documents are allowed`;
+  for (const document of acquisitionDocuments) {
+    if (!document || typeof document !== "object") return "Each acquisition document needs a file";
+    const { url, name } = document as Record<string, unknown>;
+    if (typeof url !== "string" || !/^\/uploads\/cattle\/[0-9a-f-]+\.(?:pdf|jpg|png|webp)$/i.test(url)) return "Each acquisition document must be a valid uploaded PDF or image";
+    if (name != null && (typeof name !== "string" || name.length > 255)) return "Acquisition document name cannot exceed 255 characters";
+  }
+  if (acquisitionDocuments.length && acquisitionType === "born_on_farm") return "Acquisition documents are only for purchased, donated, or transferred cattle";
   if (!acquisitionTypes.includes(acquisitionType as typeof acquisitionTypes[number])) return "Invalid acquisition type";
   if (acquisitionType !== "born_on_farm" && !String(body.acquisition_date ?? "").trim()) return "Acquisition date is required";
   if (body.acquisition_date != null && String(body.acquisition_date) > new Date().toISOString().slice(0, 10)) return "Acquisition date cannot be in the future";

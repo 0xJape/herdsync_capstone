@@ -8,7 +8,7 @@ CREATE TABLE IF NOT EXISTS livestock (
   birth_weight_kg NUMERIC(8,2) CHECK (birth_weight_kg > 0),
   current_weight_kg NUMERIC(8,2) NOT NULL CHECK (current_weight_kg > 0),
   color_markings TEXT,
-  status VARCHAR(20) NOT NULL DEFAULT 'active' CHECK (status IN ('active', 'sold', 'culled', 'deceased', 'transferred_out')),
+  status VARCHAR(20) NOT NULL DEFAULT 'active' CHECK (status IN ('active', 'sold', 'culled', 'deceased', 'slaughtered', 'transferred_out')),
   acquisition_date DATE,
   acquisition_type VARCHAR(30) NOT NULL DEFAULT 'born_on_farm' CHECK (acquisition_type IN ('born_on_farm','purchased','donated','transferred_in')),
   quarantine_status VARCHAR(20) NOT NULL DEFAULT 'not_required' CHECK (quarantine_status IN ('not_required', 'active', 'released')),
@@ -22,6 +22,7 @@ CREATE TABLE IF NOT EXISTS livestock (
   seller_address TEXT,
   previous_farm VARCHAR(200),
   purchase_price NUMERIC(12,2) CHECK (purchase_price > 0),
+  acquisition_remarks VARCHAR(500),
   birth_type VARCHAR(50),
   calf_vigor VARCHAR(100),
   calving_difficulty VARCHAR(100),
@@ -31,6 +32,9 @@ CREATE TABLE IF NOT EXISTS livestock (
   body_condition_score SMALLINT CHECK (body_condition_score BETWEEN 1 AND 6),
   health_status VARCHAR(10) CHECK (health_status IN ('excellent', 'good', 'fair', 'poor')),
   physical_assessment_notes TEXT,
+  death_type VARCHAR(30) CHECK (death_type IS NULL OR death_type = 'neonatal_death'),
+  slaughter_date DATE,
+  slaughter_reason TEXT,
   CHECK (NOT purchased OR NULLIF(BTRIM(seller), '') IS NOT NULL),
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
@@ -92,12 +96,23 @@ ALTER TABLE livestock ADD COLUMN IF NOT EXISTS archived_by_user_id BIGINT REFERE
 CREATE INDEX IF NOT EXISTS livestock_archived_by_idx ON livestock (archived_by_user_id);
 ALTER TABLE livestock ADD COLUMN IF NOT EXISTS acquisition_type VARCHAR(30) NOT NULL DEFAULT 'born_on_farm';
 ALTER TABLE livestock ADD COLUMN IF NOT EXISTS previous_farm VARCHAR(200);
+ALTER TABLE livestock ADD COLUMN IF NOT EXISTS acquisition_remarks VARCHAR(500);
+ALTER TABLE livestock ADD COLUMN IF NOT EXISTS acquisition_documents JSONB NOT NULL DEFAULT '[]'::jsonb;
+ALTER TABLE livestock DROP CONSTRAINT IF EXISTS livestock_acquisition_documents_check;
+ALTER TABLE livestock ADD CONSTRAINT livestock_acquisition_documents_check CHECK (jsonb_typeof(acquisition_documents) = 'array' AND jsonb_array_length(acquisition_documents) <= 5);
 ALTER TABLE livestock DROP CONSTRAINT IF EXISTS livestock_acquisition_type_check;
 ALTER TABLE livestock ADD CONSTRAINT livestock_acquisition_type_check CHECK (acquisition_type IN ('born_on_farm','purchased','donated','transferred_in'));
 ALTER TABLE livestock ADD COLUMN IF NOT EXISTS quarantine_status VARCHAR(20) NOT NULL DEFAULT 'not_required';
 ALTER TABLE livestock ADD COLUMN IF NOT EXISTS photo_urls JSONB NOT NULL DEFAULT '[]'::jsonb;
 ALTER TABLE livestock ADD COLUMN IF NOT EXISTS death_date DATE;
 ALTER TABLE livestock ADD COLUMN IF NOT EXISTS death_reason TEXT;
+ALTER TABLE livestock ADD COLUMN IF NOT EXISTS slaughter_date DATE;
+ALTER TABLE livestock ADD COLUMN IF NOT EXISTS slaughter_reason TEXT;
+ALTER TABLE livestock DROP CONSTRAINT IF EXISTS livestock_status_check;
+ALTER TABLE livestock ADD CONSTRAINT livestock_status_check CHECK (status IN ('active', 'sold', 'culled', 'deceased', 'slaughtered', 'transferred_out'));
+ALTER TABLE livestock ADD COLUMN IF NOT EXISTS death_type VARCHAR(30);
+ALTER TABLE livestock DROP CONSTRAINT IF EXISTS livestock_death_type_check;
+ALTER TABLE livestock ADD CONSTRAINT livestock_death_type_check CHECK (death_type IS NULL OR death_type = 'neonatal_death');
 ALTER TABLE livestock ADD COLUMN IF NOT EXISTS death_photo_urls JSONB NOT NULL DEFAULT '[]'::jsonb;
 ALTER TABLE livestock DROP CONSTRAINT IF EXISTS livestock_quarantine_status_check;
 ALTER TABLE livestock ADD CONSTRAINT livestock_quarantine_status_check CHECK (quarantine_status IN ('not_required', 'active', 'pending_clearance', 'released'));
@@ -224,7 +239,7 @@ CREATE TABLE IF NOT EXISTS calving_events (
   service_id BIGINT NOT NULL REFERENCES breeding_records(id) ON DELETE RESTRICT,
   breeding_record_id BIGINT NOT NULL UNIQUE REFERENCES breeding_records(id) ON DELETE RESTRICT,
   birth_date DATE NOT NULL,
-  performed_by VARCHAR(150) NOT NULL,
+  performed_by VARCHAR(150),
   calving_difficulty VARCHAR(30) NOT NULL CHECK (calving_difficulty IN ('unassisted','minor_assistance','major_assistance','caesarean')),
   twins BOOLEAN NOT NULL DEFAULT FALSE,
   notes TEXT,
@@ -236,6 +251,7 @@ CREATE TABLE IF NOT EXISTS calving_events (
 );
 
 ALTER TABLE calving_events ADD COLUMN IF NOT EXISTS photo_urls JSONB NOT NULL DEFAULT '[]'::jsonb;
+ALTER TABLE calving_events ALTER COLUMN performed_by DROP NOT NULL;
 ALTER TABLE calving_events DROP CONSTRAINT IF EXISTS calving_events_photo_urls_check;
 ALTER TABLE calving_events ADD CONSTRAINT calving_events_photo_urls_check CHECK (jsonb_typeof(photo_urls) = 'array' AND jsonb_array_length(photo_urls) <= 3);
 
