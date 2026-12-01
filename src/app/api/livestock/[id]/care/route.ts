@@ -10,7 +10,7 @@ export async function GET(_request: Request, { params }: Context) {
   const id = Number((await params).id);
   if (!Number.isSafeInteger(id) || id < 1) return NextResponse.json({ error: "Invalid livestock ID" }, { status: 400 });
   const result = await db.query(
-    "SELECT id, care_type, due_date, notes FROM calf_care_plans WHERE livestock_id = $1 AND status = 'pending' ORDER BY due_date, id",
+    "SELECT id, care_type, due_date::text due_date, notes FROM calf_care_plans WHERE livestock_id = $1 AND status = 'pending' ORDER BY due_date, id",
     [id],
   );
   return NextResponse.json(result.rows);

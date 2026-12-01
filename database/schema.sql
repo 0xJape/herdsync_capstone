@@ -253,8 +253,7 @@ CREATE TABLE IF NOT EXISTS calving_outcomes (
   calf_vigor VARCHAR(20) NOT NULL CHECK (calf_vigor IN ('vigorous','normal','weak','critical')),
   notes TEXT,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-  UNIQUE (calving_event_id, birth_order),
-  CHECK ((outcome = 'stillborn' AND livestock_id IS NULL) OR (outcome <> 'stillborn' AND livestock_id IS NOT NULL))
+  UNIQUE (calving_event_id, birth_order)
 );
 
 CREATE INDEX IF NOT EXISTS calving_outcomes_livestock_idx ON calving_outcomes (livestock_id) WHERE livestock_id IS NOT NULL;

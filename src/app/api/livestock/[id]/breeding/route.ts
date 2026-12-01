@@ -16,6 +16,7 @@ export async function GET(_request: NextRequest, context: Context) {
   const id = await getId(context); if (!id) return NextResponse.json({ error: "Invalid livestock ID" }, { status: 400 });
   const result = await db.query(`
     SELECT b.*,
+      b.event_date + 45 pregnancy_check_due_date,
       s.tag_number sire_tag_number,
       s.name sire_name,
       u.display_name added_by,

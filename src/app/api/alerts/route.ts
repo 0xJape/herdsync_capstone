@@ -55,6 +55,7 @@ export async function GET() {
     FROM schedule s JOIN livestock l ON l.id = s.livestock_id
     LEFT JOIN alert_acknowledgements a ON s.alert_type NOT IN ('pregnancy_check', 'calving_due') AND a.user_id = $1 AND a.health_record_id = s.id AND a.alert_type = s.alert_type
     WHERE l.archived_at IS NULL
+      AND l.status <> 'deceased'
       AND (s.record_type <> 'quarantine_clearance' OR $2 = 'veterinarian')
     ORDER BY s.due_date, s.id DESC`, [auth.user.id, auth.user.role]);
   return NextResponse.json(result.rows, { headers: { "Cache-Control": "no-store" } });

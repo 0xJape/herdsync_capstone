@@ -41,7 +41,7 @@ type ClearanceForm = { outcome: "cleared" | "extended" | "treatment"; notes: str
 type LifecycleAction = "sold" | "deceased" | "culled" | "transferred_out" | "archive";
 type Requirement = { label: string; detail: string; ok: boolean };
 
-const today = () => new Date().toISOString().slice(0, 10);
+const today = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Manila", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
 const titleCase = (value: string) => value.replaceAll("_", " ").replace(/\b\w/g, (letter) => letter.toUpperCase());
 const displayLabel = (value: unknown) => {
   if (value == null || value === "") return "Not recorded";
