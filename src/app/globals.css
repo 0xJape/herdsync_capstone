@@ -984,6 +984,26 @@ html, body { max-width: 100%; overflow-x: hidden; }
 .cattle-add-button::after { position: absolute; z-index: 10; top: calc(100% + .55rem); right: 0; width: max-content; max-width: 18rem; border: 1px solid color-mix(in srgb, var(--border) 75%, transparent); border-radius: .5rem; background: var(--foreground); box-shadow: 0 8px 20px rgb(10 20 12 / 16%); color: var(--background); content: attr(data-tooltip); font-size: .72rem; font-weight: 600; line-height: 1.35; padding: .5rem .65rem; opacity: 0; pointer-events: none; transform: translateY(-.25rem); transition: opacity .16s ease, transform .16s ease; }
 .cattle-add-button:hover::after, .cattle-add-button:focus-visible::after { opacity: 1; transform: translateY(0); }
 .form-info { position: relative; display: inline-grid; width: 1rem; height: 1rem; margin-left: .25rem; place-items: center; border: 1px solid currentColor; border-radius: 50%; color: var(--muted); cursor: help; font-size: .65rem; font-weight: 800; vertical-align: middle; }
+.profile-term { position: relative; display: inline-block; }
+.profile-term-help { margin: 0; border: 0; background: none; padding: 0; color: inherit; cursor: help; font: inherit; font-weight: inherit; line-height: inherit; letter-spacing: inherit; text-align: inherit; text-decoration: underline dotted color-mix(in srgb, var(--muted) 65%, transparent); text-decoration-thickness: 1px; text-underline-offset: .18rem; }
+.profile-term-help:is(:hover, :focus-visible) { color: var(--accent); outline: none; text-decoration-color: currentColor; }
+.profile-term-help:focus-visible { border-radius: .15rem; box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 35%, transparent); }
+.profile-term-tooltip { position: absolute; z-index: 45; bottom: calc(100% + .45rem); left: 0; visibility: hidden; width: min(18rem, calc(100vw - 2rem)); border: 1px solid color-mix(in srgb, var(--border) 70%, transparent); border-radius: .5rem; background: var(--foreground); box-shadow: 0 8px 20px rgb(10 20 12 / 18%); color: var(--background); font-size: .7rem; font-weight: 600; line-height: 1.45; padding: .55rem .65rem; opacity: 0; pointer-events: none; transform: translateY(.2rem); transition: opacity .15s ease, transform .15s ease; }
+.profile-term:is(:hover, :focus-within) .profile-term-tooltip { visibility: visible; opacity: 1; transform: translateY(0); }
+.profile-info-tip { position: relative; display: inline-flex; margin-left: .3rem; vertical-align: middle; }
+.profile-info-tip-button { appearance: none; display: inline-grid; width: 1.08rem; height: 1.08rem; margin: 0; border: 1px solid color-mix(in srgb, var(--accent) 24%, var(--border)); border-radius: 50%; background: color-mix(in srgb, var(--accent) 10%, var(--surface)); box-shadow: 0 1px 3px rgb(10 20 12 / 10%); color: var(--accent); cursor: help; font: inherit; font-size: .62rem; font-weight: 800; line-height: 1; padding: 0; place-items: center; transition: background .15s ease, box-shadow .15s ease, color .15s ease, transform .15s ease; }
+.profile-info-tip-button:is(:hover, :focus-visible) { background: var(--accent); box-shadow: 0 3px 10px color-mix(in srgb, var(--accent) 30%, transparent); color: #fff; outline: none; transform: translateY(-1px); }
+.profile-info-tip-button:focus-visible { outline: 2px solid color-mix(in srgb, var(--accent) 32%, transparent); outline-offset: 2px; }
+.profile-info-tip-bubble { position: absolute; z-index: 70; bottom: calc(100% + .55rem); left: -.25rem; visibility: hidden; width: min(17rem, calc(100vw - 7rem)); border: 1px solid color-mix(in srgb, var(--border) 70%, transparent); border-radius: .6rem; background: var(--foreground); box-shadow: 0 10px 26px rgb(10 20 12 / 20%); color: var(--background); font-size: .7rem; font-weight: 600; line-height: 1.45; padding: .6rem .7rem; opacity: 0; pointer-events: none; text-align: left; transform: translateY(.2rem); transition: opacity .16s ease, transform .16s ease, visibility .16s; white-space: normal; }
+.profile-info-tip-bubble::after { position: absolute; top: 100%; left: .75rem; border: .35rem solid transparent; border-top-color: var(--foreground); content: ""; }
+.profile-info-tip:is(:hover, :focus-within) .profile-info-tip-bubble { visibility: visible; opacity: 1; transform: translateY(0); }
+.profile-bcs-line { display: flex; align-items: flex-start; justify-content: space-between; gap: .75rem; }
+.profile-bcs-line > span { min-width: 0; }
+.profile-bcs-line .profile-info-tip { flex: none; margin-left: 0; }
+.profile-bcs-line .profile-info-tip-bubble { right: -.25rem; left: auto; }
+.profile-bcs-line .profile-info-tip-bubble::after { right: .55rem; left: auto; }
+.profile-health:has(.profile-info-tip:is(:hover, :focus-within)) { overflow: visible; }
+.profile-health:has(.profile-info-tip:is(:hover, :focus-within))::after { opacity: 0; }
 .required-mark { color: #b42318; font-weight: 800; }
 .calving-submit:disabled { font-size: 0; }
 .calving-submit:disabled::after { content: "Saving calving..."; font-size: .75rem; }
@@ -1115,6 +1135,20 @@ html, body { max-width: 100%; overflow-x: hidden; }
 .cattle-profile-tabs { gap: 1.5rem; width: fit-content; border: 0; border-bottom: 1px solid var(--border); border-radius: 0; background: transparent; padding: 0 .25rem; box-shadow: none; }
 .cattle-profile-tab { border-bottom: 3px solid transparent; border-radius: 0; padding: .75rem .25rem .65rem; }
 .cattle-profile-tab.active { border-bottom-color: var(--accent); background: transparent; color: var(--accent); }
+.cattle-profile-tabbar { display: flex; align-items: flex-end; justify-content: space-between; gap: 1rem; border-bottom: 1px solid var(--border); }
+.cattle-profile-tabbar .cattle-profile-tabs { border-bottom: 0; }
+.profile-guide-trigger { display: inline-flex; flex: none; align-items: center; gap: .45rem; margin-bottom: .45rem; }
+.field-guide-modal { width: min(calc(100% - 2rem), 52rem); }
+.field-guide-modal .cattle-panel-heading h2 { display: flex; align-items: center; gap: .45rem; }
+.field-guide-intro { margin: 0 0 1.1rem; color: var(--muted); font-size: .8rem; line-height: 1.55; }
+.field-guide-groups { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.25rem 1.75rem; }
+.field-guide-groups > section { min-width: 0; }
+.field-guide-groups h3 { margin: 0 0 .6rem; border-bottom: 1px solid var(--border); padding-bottom: .45rem; color: var(--foreground); font-size: .82rem; font-weight: 800; letter-spacing: .02em; }
+.field-guide-list { display: grid; gap: .55rem; margin: 0; }
+.field-guide-list > div { display: grid; gap: .12rem; }
+.field-guide-list dt { color: var(--foreground); font-size: .76rem; font-weight: 700; }
+.field-guide-list dd { margin: 0; color: var(--muted); font-size: .74rem; line-height: 1.45; }
+@media (max-width: 760px) { .cattle-profile-tabbar { align-items: stretch; flex-direction: column; gap: .45rem; }.profile-guide-trigger { align-self: flex-start; margin-bottom: 0; }.field-guide-groups { grid-template-columns: 1fr; } }
 .reproductive-profile { display: contents; }
 .breeding-profile-embedded .breeding-ledger-header { display: none; }
 .pedigree-tab:has(.breeding-profile-embedded) { gap: .75rem; }
@@ -1180,16 +1214,41 @@ html, body { max-width: 100%; overflow-x: hidden; }
 .icon-button { display: grid; width: 2.5rem; height: 2.5rem; place-items: center; border: 1px solid var(--border); border-radius: .7rem; color: var(--muted); }
 .icon-button:hover { background: var(--surface-muted); color: var(--foreground); }
 .cattle-view-button { background: #e5f4e9; border-color: #c9e7d1; color: #147a3d; }
-.cattle-view-button:hover { background: #d5ecdc; color: #0f6532; }
-.cattle-inventory .cattle-table { min-width: 68rem; }
+.cattle-archive-button { background: var(--surface-muted); color: var(--muted); }
+.cattle-inventory .cattle-actions .icon-button { width: 2.5rem; height: 2.5rem; min-width: 2.5rem; min-height: 2.5rem; transition: background .16s ease, border-color .16s ease, color .16s ease, box-shadow .16s ease, transform .16s ease; }
+.cattle-inventory .cattle-actions .icon-button:is(:hover, :focus-visible):not(:disabled) { border-color: var(--accent); background: var(--accent); box-shadow: 0 4px 10px color-mix(in srgb, var(--accent) 28%, transparent); color: var(--background); }
+.cattle-inventory .cattle-actions .icon-button:disabled { cursor: not-allowed; opacity: .4; }
+.cattle-inventory .cattle-table { min-width: 0; }
+.cattle-inventory .cattle-table th:nth-child(1) { width: 14%; }
+.cattle-inventory .cattle-table th:nth-child(2) { width: 12%; }
+.cattle-inventory .cattle-table th:nth-child(3) { width: 12%; }
+.cattle-inventory .cattle-table th:nth-child(4) { width: 12%; }
+.cattle-inventory .cattle-table th:nth-child(5) { width: 12%; }
+.cattle-inventory .cattle-table th:nth-child(6) { width: 12%; }
+.cattle-inventory .cattle-table th:nth-child(7) { width: 12%; }
+.cattle-inventory .cattle-table th:last-child { width: 14%; text-align: center; }
+.cattle-inventory .cattle-table td:last-child .cattle-actions { justify-content: center; }
+.cattle-inventory .cattle-table th, .cattle-inventory .cattle-table td { padding-inline: .5rem; }
+.cattle-inventory .cattle-table th:last-child, .cattle-inventory .cattle-table td:last-child { padding-inline: .35rem; }
 .cattle-inventory .cattle-table td:nth-child(6) .cattle-status { align-items: center; white-space: nowrap; }
-@media (min-width: 801px) { .cattle-inventory .cattle-table :is(th, td):nth-child(n+4):nth-child(-n+6) { text-align: center; } }
-.cattle-inventory .cattle-table th:nth-child(6) { width: 10rem; }
-.cattle-inventory .cattle-table th:nth-child(7) { width: 8.5rem; }
-.cattle-inventory .cattle-table :is(th, td):nth-child(7) { padding-left: 1rem; }
-.cattle-inventory .cattle-table th:last-child { width: 4.5rem; }
 .cattle-inventory .cattle-table td:nth-child(7) { white-space: nowrap; }
-@media (max-width: 800px) { .cattle-inventory .cattle-table { min-width: 0; } .cattle-inventory .cattle-table td:nth-child(7) { padding-left: 0; } }
+@media (min-width: 1201px) { .cattle-inventory .cattle-table :is(th, td):nth-child(n+2):nth-child(-n+6) { text-align: center; } }
+@media (max-width: 1200px) {
+  .cattle-inventory .cattle-table-wrap { overflow: visible; }
+  .cattle-inventory .cattle-table { min-width: 0; }
+  .cattle-inventory .cattle-table,
+  .cattle-inventory .cattle-table tbody,
+  .cattle-inventory .cattle-table tr,
+  .cattle-inventory .cattle-table td { display: block; }
+  .cattle-inventory .cattle-table thead { display: none; }
+  .cattle-inventory .cattle-table tbody { display: grid; gap: .75rem; }
+  .cattle-inventory .cattle-table tr { border: 1px solid var(--border); border-radius: .7rem; background: var(--surface); padding: .85rem; }
+  .cattle-inventory .cattle-table td { display: flex !important; align-items: center; justify-content: space-between; gap: .75rem; border: 0; padding: .28rem 0; }
+  .cattle-inventory .cattle-table td::before { color: var(--muted); content: attr(data-label); font-size: .65rem; font-weight: 700; text-transform: uppercase; }
+  .cattle-inventory .cattle-table td:first-child { display: grid !important; }
+  .cattle-inventory .cattle-table td:first-child::before { display: none; }
+  .cattle-inventory .cattle-table td:last-child { padding-inline: 0; }
+}
 .notification-button { position: relative; }
 .notification-badge { position: absolute; top: -.35rem; right: -.4rem; display: grid; min-width: 1.15rem; height: 1.15rem; place-items: center; padding: 0 .25rem; border: 2px solid var(--surface); border-radius: 999px; background: #b53e37; color: white; font-size: .62rem; font-weight: 800; line-height: 1; }
 .notification-layer { position: fixed; z-index: 90; inset: 0; background: rgb(15 23 42 / .2); }
