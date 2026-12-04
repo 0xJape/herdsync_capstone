@@ -4,7 +4,7 @@ import { requireRole } from "@/lib/auth";
 import { administeredCareTypes, applyHealthProtocol, healthRecordTypes, validateHealthDates } from "@/lib/health-rules";
 
 type Context = { params: Promise<{ id: string }> };
-const allowed = ["livestock_id", "record_type", "record_date", "diagnosis", "details", "treatment", "medication_name", "dose", "administration_route", "treatment_start_date", "treatment_end_date", "withdrawal_end_date", "next_due_date", "veterinarian", "follow_up_date", "status"] as const;
+const allowed = ["livestock_id", "record_type", "record_date", "administration_time", "diagnosis", "details", "treatment", "medication_name", "dose", "administration_route", "treatment_start_date", "treatment_end_date", "withdrawal_end_date", "next_due_date", "veterinarian", "observed_by", "confirmed_by", "follow_up_date", "status"] as const;
 const statuses = new Set(["open", "resolved"]);
 const getId = async ({ params }: Context) => { const id = Number((await params).id); return Number.isSafeInteger(id) && id > 0 ? id : null; };
 
@@ -25,7 +25,8 @@ export async function PUT(request: NextRequest, context: Context) {
   if (body.status !== undefined && !statuses.has(String(body.status))) return NextResponse.json({ error: "Invalid status" }, { status: 400 });
   if (body.record_type !== undefined && (typeof body.record_type !== "string" || !body.record_type.trim() || body.record_type.length > 100)) return NextResponse.json({ error: "Invalid record type" }, { status: 400 });
   for (const field of ["record_date", "follow_up_date", "treatment_start_date", "treatment_end_date", "withdrawal_end_date", "next_due_date"] as const) if (body[field] !== undefined && body[field] !== "" && (typeof body[field] !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(body[field]))) return NextResponse.json({ error: `Invalid ${field}` }, { status: 400 });
-  for (const [field, max] of [["veterinarian", 100], ["diagnosis", 5000], ["details", 50], ["treatment", 5000], ["medication_name", 200], ["dose", 100], ["administration_route", 100]] as const) if (body[field] !== undefined && (typeof body[field] !== "string" || body[field].length > max)) return NextResponse.json({ error: `${field} is too long` }, { status: 400 });
+  for (const [field, max] of [["veterinarian", 100], ["observed_by", 150], ["confirmed_by", 150], ["diagnosis", 5000], ["details", 50], ["treatment", 5000], ["medication_name", 200], ["dose", 100], ["administration_route", 100]] as const) if (body[field] !== undefined && (typeof body[field] !== "string" || body[field].length > max)) return NextResponse.json({ error: `${field} is too long` }, { status: 400 });
+  if (body.administration_time !== undefined && body.administration_time !== null && body.administration_time !== "" && (typeof body.administration_time !== "string" || !/^\d{2}:\d{2}$/.test(body.administration_time))) return NextResponse.json({ error: "Administration time must use HH:MM" }, { status: 400 });
   const current = await db.query("SELECT h.*, l.status livestock_status, l.archived_at livestock_archived_at FROM health_records h JOIN livestock l ON l.id = h.livestock_id WHERE h.id = $1 AND h.archived_at IS NULL", [id]);
   if (!current.rows[0]) return NextResponse.json({ error: "Health record not found" }, { status: 404 });
   if (!["active", "culled"].includes(current.rows[0].livestock_status) || current.rows[0].livestock_archived_at) return NextResponse.json({ error: "Only active or culled cattle health records can be edited" }, { status: 409 });

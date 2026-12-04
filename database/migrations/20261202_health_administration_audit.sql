@@ -1,0 +1,4 @@
+ALTER TABLE health_records
+  ADD COLUMN IF NOT EXISTS administration_time TIME,
+  ADD COLUMN IF NOT EXISTS observed_by VARCHAR(150),
+  ADD COLUMN IF NOT EXISTS confirmed_by VARCHAR(150);

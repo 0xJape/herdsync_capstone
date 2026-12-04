@@ -18,7 +18,8 @@
     "seed-health-due": "node --env-file=.env.local scripts/seed-health-due.mjs",
     "reset-seed-farm-workflows": "node --env-file=.env.local scripts/reset-seed-farm-workflows.mjs",
     "reset-seed-realistic-herd": "node --env-file=.env.local scripts/reset-seed-realistic-herd.mjs",
-    "seed-eligible-dams": "node --env-file=.env.local scripts/seed-eligible-dams.mjs"
+    "seed-eligible-dams": "node --env-file=.env.local scripts/seed-eligible-dams.mjs",
+    "migrate-20261201-livestock-neonatal-death": "node --env-file=.env.local scripts/migrate-20261201-livestock-neonatal-death.mjs"
   },
   "dependencies": {
     "@react-three/drei": "^10.7.8",
