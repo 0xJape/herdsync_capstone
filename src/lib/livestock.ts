@@ -1,6 +1,7 @@
 export const breeds = ["Brahman", "Angus", "Holstein", "Native/Carabao", "Crossbreed"] as const;
 export const livestockStatuses = ["active", "sold", "culled", "deceased", "slaughtered", "transferred_out"] as const;
 export const healthStatuses = ["excellent", "good", "fair", "poor"] as const;
+export const healthStatusHelp = "Excellent: normal appetite, alertness, movement, vital signs, and suitable BCS; no active illness or injury. Good: generally normal; minor non-limiting issue allowed. Fair: mild illness, injury, lameness, reduced appetite, abnormal weight/BCS trend, or active treatment; stable but needs monitoring. Poor: serious illness or injury, severe lameness or weakness, inability to eat or drink normally, rapid weight loss, severe BCS, breathing difficulty, or urgent veterinary care needed. Use clinical assessment; BCS alone does not determine health status.";
 export const birthTypes = ["Single", "Twins", "Triplets", "Quadruplets"] as const;
 export const calfVigorScores = ["1 - Weak", "2 - Below average", "3 - Normal", "4 - Vigorous"] as const;
 export const calvingDifficultyScores = ["1 - No assistance", "2 - Easy pull", "3 - Hard pull", "4 - Surgery"] as const;

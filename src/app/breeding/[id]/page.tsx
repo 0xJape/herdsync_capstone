@@ -44,6 +44,11 @@ export default function BreedingRecordPage({ params }: { params: Promise<{ id: s
     notes.maxLength = 150;
     const label = notes.closest("label");
     if (label?.firstChild?.nodeType === Node.TEXT_NODE) label.firstChild.textContent = "Notes (150 characters max)";
+    const confirmer = document.querySelector<HTMLInputElement>(".pregnancy-outcome-form input");
+    confirmer?.removeAttribute("required");
+    if (confirmer?.closest("label")?.firstChild?.nodeType === Node.TEXT_NODE) confirmer.closest("label")!.firstChild!.textContent = "Confirmed by (optional)";
+    const hint = document.querySelector<HTMLElement>(".breeding-milestone-actions small");
+    if (hint) hint.textContent = "Notes are required; confirmer name is optional.";
   }, [data]);
 
   async function recordOutcome(confirmed: boolean) {
@@ -66,7 +71,7 @@ export default function BreedingRecordPage({ params }: { params: Promise<{ id: s
   }
 
   function requestOutcome(confirmed: boolean) {
-    if (!outcomeNotes.trim() || !confirmedBy.trim()) { setValidationWarning(true); return; }
+    if (!outcomeNotes.trim()) { setValidationWarning(true); return; }
     setError(""); setPendingOutcome(confirmed);
   }
 

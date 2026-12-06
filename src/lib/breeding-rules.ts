@@ -25,11 +25,11 @@ export function daysBetween(startDate: string, endDate: string) {
 }
 
 export function gestationStage(daysPregnant: number) {
-  if (daysPregnant >= 283) return { key: "calving", label: "Overdue", guidance: "Monitor closely and arrange veterinary assessment when necessary." };
-  if (daysPregnant >= 269) return { key: "pre_calving", label: "Near Calving", guidance: "Prepare a clean, safe, accessible parturition area and monitor signs of labor." };
-  if (daysPregnant >= 191) return { key: "late", label: "Late Stage (Third Trimester)", guidance: "Monitor body condition, nutrition, health, and signs of impending labor." };
-  if (daysPregnant >= 96) return { key: "mid", label: "Mid Stage (Second Trimester)", guidance: "Monitor rapid fetal growth, nutrition, body condition, and overall health." };
-  return { key: "early", label: "Early Stage (First Trimester)", guidance: "Confirm pregnancy near day 90 and monitor early fetal development." };
+  if (daysPregnant >= 294) return { key: "overdue", label: "Past Expected Window", guidance: "Veterinary review recommended; keep monitoring closely for signs of labor." };
+  if (daysPregnant >= 273) return { key: "calving", label: "Calving Window", guidance: "Prepare a clean, safe calving area and monitor closely for signs of labor." };
+  if (daysPregnant >= 191) return { key: "late", label: "Third Trimester", guidance: "Monitor body condition, nutrition, health, and signs of impending labor." };
+  if (daysPregnant >= 96) return { key: "mid", label: "Second Trimester", guidance: "Monitor rapid fetal growth, nutrition, body condition, and overall health." };
+  return { key: "early", label: "First Trimester", guidance: "Confirm pregnancy near day 90 and monitor early fetal development." };
 }
 
 export function dateString(value: string | Date) {
