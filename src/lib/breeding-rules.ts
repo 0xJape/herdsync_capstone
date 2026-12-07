@@ -52,6 +52,6 @@ export function ageInMonths(birthDate: string, onDate: string) {
 export function breedingEligibility(birthDate: string, onDate: string, healthStatus?: string | null, bodyConditionScore?: number | null) {
   const months = ageInMonths(birthDate, onDate);
   const health = healthStatus?.toLowerCase();
-  const reasons = [months < 18 ? "Under 18 months" : "", !health ? "Health not recorded" : !["excellent", "good", "healthy"].includes(health) ? `Health: ${healthStatus}` : "", bodyConditionScore == null ? "BCS not recorded" : bodyConditionScore < 2 || bodyConditionScore > 4 ? `BCS ${bodyConditionScore} outside 2–4` : ""].filter(Boolean);
+  const reasons = [months < 18 ? `Under 18 months (${months} months on ${onDate})` : "", !health ? "Health not recorded" : !["excellent", "good", "healthy"].includes(health) ? `Health: ${healthStatus}` : "", bodyConditionScore == null ? "BCS not recorded" : bodyConditionScore < 2 || bodyConditionScore > 4 ? `BCS ${bodyConditionScore} outside 2–4` : ""].filter(Boolean);
   return { months, eligible: reasons.length === 0, firstBreedingWindow: months >= 18 && months <= 24, reasons };
 }

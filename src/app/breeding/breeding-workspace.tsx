@@ -118,7 +118,7 @@ export default function BreedingWorkspace({ embeddedDamId, onClose, onSaved, mod
     queueMicrotask(() => message ? setError(message) : setEvent((current) => ({ ...current, livestock_id: livestockId })));
   }, [data, embeddedDamId]);
 
-  const females = useMemo(() => { const activeDamIds = new Set(data?.records.filter((record) => ["natural_service", "artificial_insemination"].includes(record.event_type) && record.workflow_status !== "successful" && record.workflow_status !== "unsuccessful").map((record) => record.livestock_id)); return data?.cattle.filter((animal) => animal.sex === "female" && !animal.breeding_block_reason && !activeDamIds.has(animal.id)) ?? []; }, [data]);
+  const females = useMemo(() => { const activeDamIds = new Set(data?.records.filter((record) => ["natural_service", "artificial_insemination"].includes(record.event_type) && record.workflow_status !== "successful" && record.workflow_status !== "unsuccessful").map((record) => record.livestock_id)); return data?.cattle.filter((animal) => animal.sex === "female" && !animal.breeding_block_reason && !activeDamIds.has(animal.id)).map((animal) => ({ ...animal, eligibility: breedingEligibility(dateString(animal.birth_date), event.event_date, animal.health_status, animal.body_condition_score) })) ?? []; }, [data, event.event_date]);
   const embeddedAnimal = data?.cattle.find((animal) => String(animal.id) === embeddedDamId);
   const embeddedFemale = embeddedAnimal?.sex === "female";
   const embeddedMale = embeddedAnimal?.sex === "male";
@@ -130,9 +130,9 @@ export default function BreedingWorkspace({ embeddedDamId, onClose, onSaved, mod
     });
   }, [embeddedMale, event.event_type]);
   const selectedDam = females.find((animal) => String(animal.id) === event.livestock_id);
-  const sires = useMemo(() => (data?.cattle.filter((animal) => animal.sex === "male").map((animal) => { const quarantineBlocked = ["active", "pending_clearance"].includes(animal.quarantine_status ?? ""); const reasons = [...animal.eligibility.reasons, ...(quarantineBlocked ? ["In quarantine or pending veterinary clearance"] : [])]; return reasons.length === animal.eligibility.reasons.length ? animal : { ...animal, eligibility: { ...animal.eligibility, eligible: false, reasons } }; }) ?? []).sort((a, b) => {
-    const aEligible = breedingEligibility(dateString(a.birth_date), event.event_date, a.health_status, a.body_condition_score).eligible && !["active", "pending_clearance"].includes(a.quarantine_status ?? "");
-    const bEligible = breedingEligibility(dateString(b.birth_date), event.event_date, b.health_status, b.body_condition_score).eligible && !["active", "pending_clearance"].includes(b.quarantine_status ?? "");
+  const sires = useMemo(() => (data?.cattle.filter((animal) => animal.sex === "male").map((animal) => { const eligibility = breedingEligibility(dateString(animal.birth_date), event.event_date, animal.health_status, animal.body_condition_score); const quarantineBlocked = ["active", "pending_clearance"].includes(animal.quarantine_status ?? ""); const reasons = [...eligibility.reasons, ...(quarantineBlocked ? ["In quarantine or pending veterinary clearance"] : []), ...(selectedDam && knownLineageConflict(selectedDam, animal) ? ["Lineage conflict with selected dam"] : [])]; return { ...animal, eligibility: { ...eligibility, eligible: reasons.length === 0, reasons } }; }) ?? []).sort((a, b) => {
+    const aEligible = breedingEligibility(dateString(a.birth_date), event.event_date, a.health_status, a.body_condition_score).eligible && !["active", "pending_clearance"].includes(a.quarantine_status ?? "") && (!selectedDam || !knownLineageConflict(selectedDam, a));
+    const bEligible = breedingEligibility(dateString(b.birth_date), event.event_date, b.health_status, b.body_condition_score).eligible && !["active", "pending_clearance"].includes(b.quarantine_status ?? "") && (!selectedDam || !knownLineageConflict(selectedDam, b));
     return Number(bEligible) - Number(aEligible) || a.tag_number.localeCompare(b.tag_number);
   }), [data?.cattle, event.event_date, selectedDam]);
   const breedingRecords = useMemo(() => data?.records.filter((record) => Object.keys(labels).includes(record.event_type)) ?? [], [data]);
@@ -162,6 +162,7 @@ export default function BreedingWorkspace({ embeddedDamId, onClose, onSaved, mod
   function requestSave(e: FormEvent) {
     e.preventDefault();
     if (!event.livestock_id) { setError("Select an eligible dam."); return; }
+    if (serviceEvent && selectedDam && !selectedDam.eligibility.eligible) { setError(`Selected dam is not breeding-ready on ${event.event_date}: ${selectedDam.eligibility.reasons.join(", ")}.`); return; }
     if (event.event_type === "natural_service" && !event.sire_id) { setError("Select an eligible sire."); return; }
     if (!event.event_date || event.event_date > today()) { setError("Enter a valid breeding date that is not in the future."); return; }
     setError(""); setConfirmSave(true);

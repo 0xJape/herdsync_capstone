@@ -445,10 +445,6 @@ export default function HealthPage() {
       <header className="health-page-header">
         <div>
           <h1>Health Records</h1>
-          <p>
-            Monitor active cases, follow-ups, vaccinations, and treatment
-            history.
-          </p>
         </div>
         <div className="health-header-actions"><button
           type="button"
