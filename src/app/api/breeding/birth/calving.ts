@@ -1,6 +1,7 @@
 import { requireRole } from "@/lib/auth";
 import { dateOnly, dateString } from "@/lib/breeding-rules";
 import { db } from "@/lib/db";
+import { maxCattlePhotos } from "@/lib/livestock";
 import { NextRequest, NextResponse } from "next/server";
 
 const allowed = { outcome: new Set(["live", "stillborn"]), sex: new Set(["male", "female"]), vigor: new Set(["vigorous", "normal", "weak", "critical"]), difficulty: new Set(["unassisted", "minor_assistance", "major_assistance", "caesarean"]) };
@@ -15,7 +16,7 @@ export async function POST(request: NextRequest) {
   if (![damId, confirmationId].every(v => Number.isSafeInteger(v) && v > 0)) return NextResponse.json({ error: "Valid dam and pregnancy confirmation are required" }, { status: 400 });
   if (!birthDate || birthDate > new Date().toISOString().slice(0, 10)) return NextResponse.json({ error: "Valid birth date is required" }, { status: 400 });
   if (calves.length !== (twins ? 2 : 1)) return NextResponse.json({ error: "Provide one calf, or exactly two when twins is enabled" }, { status: 400 });
-  if (photoUrls.length > 3 || photoUrls.some((url) => typeof url !== "string" || !/^\/uploads\/breeding\/[a-f0-9-]+\.(?:jpg|png|webp)$/.test(url))) return NextResponse.json({ error: "Up to 3 valid calving photos are allowed" }, { status: 400 });
+  if (photoUrls.length > maxCattlePhotos || photoUrls.some((url) => typeof url !== "string" || !/^\/uploads\/breeding\/[a-f0-9-]+\.(?:jpg|png|webp)$/.test(url))) return NextResponse.json({ error: `Up to ${maxCattlePhotos} valid calving photos are allowed` }, { status: 400 });
   if (!allowed.difficulty.has(String(body.calving_difficulty)) || (body.performed_by != null && !validText(body.performed_by, 150)) || (body.notes != null && !validText(body.notes, 150))) return NextResponse.json({ error: "Calving difficulty is required; attendant and notes must be at most 150 characters" }, { status: 400 });
   for (const calf of calves) { const weight = Number(calf.birth_weight_kg); if (!allowed.outcome.has(String(calf.outcome)) || !allowed.sex.has(String(calf.sex)) || !allowed.vigor.has(String(calf.calf_vigor)) || !Number.isFinite(weight) || weight <= 0) return NextResponse.json({ error: "Each calf requires outcome, sex, positive birth weight, and valid vigor" }, { status: 400 }); if ((calf.name != null && !validText(calf.name, 100)) || (calf.notes != null && !validText(calf.notes, 150))) return NextResponse.json({ error: "Calf name must be at most 100 characters and notes at most 150 characters" }, { status: 400 }); }
   const client = await db.connect();

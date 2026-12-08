@@ -2,7 +2,7 @@ import { db } from "@/lib/db";
 import { NextRequest, NextResponse } from "next/server";
 import { requireRole } from "@/lib/auth";
 import { logActivity } from "@/lib/activity-log";
-import { cattleCategory, livestockFields, normalizeLivestock, validateLivestock, withCategory } from "@/lib/livestock";
+import { cattleCategory, livestockFields, maxCattlePhotos, normalizeLivestock, validateLivestock, withCategory } from "@/lib/livestock";
 import { releaseExpiredQuarantines } from "@/lib/quarantine";
 import { isWithinNeonatalDeathWindow, lifecycleReasonOptions, neonatalDeathCutoff } from "@/lib/lifecycle-reasons";
 
@@ -36,7 +36,7 @@ export async function PUT(request: NextRequest, { params }: Context) {
   const merged = { ...existing.rows[0], ...body };
   const photoOnly = entries.every(([field]) => field === "photo_urls");
   const error = photoOnly
-    ? (!Array.isArray(body.photo_urls) || body.photo_urls.length > 3 || body.photo_urls.some((url) => typeof url !== "string" || !url.startsWith("/uploads/cattle/")) ? "Up to 3 valid cattle photos are allowed" : null)
+    ? (!Array.isArray(body.photo_urls) || body.photo_urls.length > maxCattlePhotos || body.photo_urls.some((url) => typeof url !== "string" || !url.startsWith("/uploads/cattle/")) ? `Up to ${maxCattlePhotos} valid cattle photos are allowed` : null)
     : validateLivestock(merged);
   if (error) return NextResponse.json({ error }, { status: 400 });
   if (body.status && ["sold", "culled", "slaughtered", "transferred_out"].includes(String(body.status))) {
@@ -75,7 +75,7 @@ export async function DELETE(request: NextRequest, { params }: Context) {
   if (action === "sold" && (!buyer || buyer.length > 150 || !Number.isFinite(price) || price <= 0)) return NextResponse.json({ error: "Buyer and valid sale price are required" }, { status: 400 });
   const deathPhotoUrls = Array.isArray(body.photo_urls) ? body.photo_urls.filter((url): url is string => typeof url === "string") : [];
   if (!["deceased", "neonatal_death"].includes(action) && deathPhotoUrls.length) return NextResponse.json({ error: "Death photos are only allowed for deceased cattle" }, { status: 400 });
-  if (["deceased", "neonatal_death"].includes(action) && (deathPhotoUrls.length > 3 || deathPhotoUrls.some((url) => !/^\/uploads\/(?:cattle|breeding|livestock)\/[a-f0-9-]+\.(?:jpg|png|webp)$/.test(url)))) return NextResponse.json({ error: "Death photos must contain at most 3 valid uploaded images" }, { status: 400 });
+  if (["deceased", "neonatal_death"].includes(action) && (deathPhotoUrls.length > maxCattlePhotos || deathPhotoUrls.some((url) => !/^\/uploads\/(?:cattle|breeding|livestock)\/[a-f0-9-]+\.(?:jpg|png|webp)$/.test(url)))) return NextResponse.json({ error: `Death photos must contain at most ${maxCattlePhotos} valid uploaded images` }, { status: 400 });
   const lifecycleReason = action === "sold" ? `Sale date: ${eventDate}; Buyer: ${buyer}; Sale price: ₱${price.toFixed(2)}; Reason: ${reason}` : action === "archive" ? reason : `Date: ${eventDate}; Reason: ${reason}`;
   const client = await db.connect();
   try {

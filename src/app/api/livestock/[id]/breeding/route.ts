@@ -3,7 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { requireRole } from "@/lib/auth";
 import { logActivity } from "@/lib/activity-log";
 import { addDays, breedingDefaults, breedingEligibility, breedingEventTypes, dateOnly, dateString } from "@/lib/breeding-rules";
-import { cattleCategory } from "@/lib/livestock";
+import { cattleCategory, maxCattlePhotos } from "@/lib/livestock";
 import { releaseExpiredQuarantines } from "@/lib/quarantine";
 
 type Context = { params: Promise<{ id: string }> };
@@ -73,7 +73,7 @@ export async function POST(request: NextRequest, context: Context) {
   const sourceServiceId = body.source_service_id == null || body.source_service_id === "" ? null : Number(body.source_service_id);
   if (sourceServiceId !== null && (!Number.isSafeInteger(sourceServiceId) || sourceServiceId < 1)) return NextResponse.json({ error: "Invalid breeding service" }, { status: 400 });
   const photoUrls = Array.isArray(body.photo_urls) ? body.photo_urls : [];
-  if (photoUrls.length > 3 || photoUrls.some((url) => typeof url !== "string" || !/^\/uploads\/breeding\/[a-f0-9-]+\.(?:jpg|png|webp)$/.test(url))) return NextResponse.json({ error: "Up to 3 valid breeding photos are allowed" }, { status: 400 });
+  if (photoUrls.length > maxCattlePhotos || photoUrls.some((url) => typeof url !== "string" || !/^\/uploads\/breeding\/[a-f0-9-]+\.(?:jpg|png|webp)$/.test(url))) return NextResponse.json({ error: `Up to ${maxCattlePhotos} valid breeding photos are allowed` }, { status: 400 });
   const animal = await db.query("SELECT tag_number, sex, birth_date, has_calved, health_status, body_condition_score, sire_id, dam_id FROM livestock WHERE id = $1 AND status = 'active' AND archived_at IS NULL", [id]);
   if (!animal.rows[0]) return NextResponse.json({ error: "Livestock not found" }, { status: 404 });
   if (animal.rows[0].sex !== "female") return NextResponse.json({ error: "This event requires female cattle" }, { status: 409 });

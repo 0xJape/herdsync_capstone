@@ -47,3 +47,8 @@ export function lifecycleReasonOptions(action: string): readonly { value: string
   if (action === "slaughtered") return slaughterReasons;
   return [];
 }
+
+export function lifecycleDetailsLabel(action: string) {
+  if (["sold", "culled", "transferred_out"].includes(action)) return "Remarks";
+  return lifecycleReasonOptions(action).length ? "Additional details" : "Reason";
+}

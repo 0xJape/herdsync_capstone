@@ -8,6 +8,7 @@ export const calvingDifficultyScores = ["1 - No assistance", "2 - Easy pull", "3
 export const acquisitionTypes = ["born_on_farm", "purchased", "donated", "transferred_in"] as const;
 export const quarantineStatuses = ["not_required", "active", "released"] as const;
 export const maxAcquisitionDocuments = 5;
+export const maxCattlePhotos = 5;
 export type AcquisitionDocument = { url: string; name: string };
 export const maxIntakeVaccinations = 10;
 export const vaccinationRoutes = ["IM", "SC", "IV", "Oral", "Topical", "Nasal"] as const;
@@ -104,7 +105,7 @@ export function normalizeLivestock(body: Record<string, unknown>) {
 
 export function validateLivestock(body: Record<string, unknown>) {
   const photoUrls = body.photo_urls ?? [];
-  if (!Array.isArray(photoUrls) || photoUrls.length > 3 || photoUrls.some((url) => typeof url !== "string" || !url.startsWith("/uploads/cattle/"))) return "Up to 3 valid cattle photos are allowed";
+  if (!Array.isArray(photoUrls) || photoUrls.length > maxCattlePhotos || photoUrls.some((url) => typeof url !== "string" || !url.startsWith("/uploads/cattle/"))) return `Up to ${maxCattlePhotos} valid cattle photos are allowed`;
   if (body.name != null && (typeof body.name !== "string" || body.name.length > 100)) return "Name cannot exceed 100 characters";
   if (!String(body.breed ?? "").trim()) return "Breed is required";
   if (!(["male", "female"] as string[]).includes(String(body.sex))) return "Sex must be male or female";
