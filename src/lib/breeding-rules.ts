@@ -1,4 +1,5 @@
 const DAY_MS = 86_400_000;
+export const CESAREAN_REVIEW_DAYS = 294;
 
 export const breedingEventTypes = new Set([
   "heat_observed",
@@ -24,8 +25,12 @@ export function daysBetween(startDate: string, endDate: string) {
   return Math.floor((Date.parse(`${endDate}T00:00:00Z`) - Date.parse(`${startDate}T00:00:00Z`)) / DAY_MS);
 }
 
+export function isCesareanReviewDue(daysPregnant: number) {
+  return daysPregnant >= CESAREAN_REVIEW_DAYS;
+}
+
 export function gestationStage(daysPregnant: number) {
-  if (daysPregnant >= 294) return { key: "overdue", label: "Past Expected Window", guidance: "Veterinary review recommended; keep monitoring closely for signs of labor." };
+  if (isCesareanReviewDue(daysPregnant)) return { key: "overdue", label: "Cesarean Evaluation", guidance: "Past 294 days; veterinary review is recommended for possible cesarean." };
   if (daysPregnant >= 273) return { key: "calving", label: "Calving Window", guidance: "Prepare a clean, safe calving area and monitor closely for signs of labor." };
   if (daysPregnant >= 191) return { key: "late", label: "Third Trimester", guidance: "Monitor body condition, nutrition, health, and signs of impending labor." };
   if (daysPregnant >= 96) return { key: "mid", label: "Second Trimester", guidance: "Monitor rapid fetal growth, nutrition, body condition, and overall health." };

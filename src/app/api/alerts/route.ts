@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireRole } from "@/lib/auth";
+import { CESAREAN_REVIEW_DAYS } from "@/lib/breeding-rules";
 import { db } from "@/lib/db";
 
 const schedule = `
@@ -32,15 +33,52 @@ const schedule = `
     COALESCE(confirmation.expected_calving_date, service.expected_calving_date, service.event_date + 283),
     'calving_due', 'Calving due'
   FROM breeding_records confirmation
-  JOIN breeding_records service ON service.id = confirmation.source_service_id
+  JOIN LATERAL (
+    SELECT candidate.id, candidate.event_date, candidate.expected_calving_date
+    FROM breeding_records candidate
+    WHERE candidate.livestock_id = confirmation.livestock_id
+      AND candidate.event_type IN ('natural_service', 'artificial_insemination')
+      AND candidate.archived_at IS NULL
+      AND (candidate.id = confirmation.source_service_id OR confirmation.source_service_id IS NULL
+        AND (candidate.event_date, candidate.id) < (confirmation.event_date, confirmation.id))
+    ORDER BY (candidate.id = confirmation.source_service_id) DESC, candidate.event_date DESC, candidate.id DESC
+    LIMIT 1
+  ) service ON TRUE
   WHERE confirmation.archived_at IS NULL
-    AND service.archived_at IS NULL
     AND confirmation.event_type = 'pregnancy_confirmed'
+    AND confirmation.pregnancy_status = 'pregnant'
+    AND CURRENT_DATE - service.event_date < ${CESAREAN_REVIEW_DAYS}
     AND NOT EXISTS (
-      SELECT 1 FROM breeding_records outcome
-      WHERE outcome.source_service_id = service.id
-        AND outcome.event_type IN ('calving', 'pregnancy_loss')
-        AND outcome.archived_at IS NULL
+      SELECT 1 FROM breeding_records newer
+      WHERE newer.livestock_id = confirmation.livestock_id
+        AND newer.archived_at IS NULL
+        AND (newer.event_date, newer.id) > (confirmation.event_date, confirmation.id)
+    )
+  UNION ALL
+  SELECT confirmation.id, confirmation.livestock_id, 'breeding' record_type,
+    service.event_date + ${CESAREAN_REVIEW_DAYS},
+    'cesarean_review', 'Cesarean evaluation'
+  FROM breeding_records confirmation
+  JOIN LATERAL (
+    SELECT candidate.id, candidate.event_date
+    FROM breeding_records candidate
+    WHERE candidate.livestock_id = confirmation.livestock_id
+      AND candidate.event_type IN ('natural_service', 'artificial_insemination')
+      AND candidate.archived_at IS NULL
+      AND (candidate.id = confirmation.source_service_id OR confirmation.source_service_id IS NULL
+        AND (candidate.event_date, candidate.id) < (confirmation.event_date, confirmation.id))
+    ORDER BY (candidate.id = confirmation.source_service_id) DESC, candidate.event_date DESC, candidate.id DESC
+    LIMIT 1
+  ) service ON TRUE
+  WHERE confirmation.archived_at IS NULL
+    AND confirmation.event_type = 'pregnancy_confirmed'
+    AND confirmation.pregnancy_status = 'pregnant'
+    AND CURRENT_DATE - service.event_date >= ${CESAREAN_REVIEW_DAYS}
+    AND NOT EXISTS (
+      SELECT 1 FROM breeding_records newer
+      WHERE newer.livestock_id = confirmation.livestock_id
+        AND newer.archived_at IS NULL
+        AND (newer.event_date, newer.id) > (confirmation.event_date, confirmation.id)
     )`;
 
 export async function GET() {
@@ -53,7 +91,7 @@ export async function GET() {
         WHEN s.due_date <= CURRENT_DATE + 7 THEN 'upcoming' ELSE 'later' END status,
       a.acknowledged_at AS "acknowledgedAt"
     FROM schedule s JOIN livestock l ON l.id = s.livestock_id
-    LEFT JOIN alert_acknowledgements a ON s.alert_type NOT IN ('pregnancy_check', 'calving_due') AND a.user_id = $1 AND a.health_record_id = s.id AND a.alert_type = s.alert_type
+    LEFT JOIN alert_acknowledgements a ON s.alert_type NOT IN ('pregnancy_check', 'calving_due', 'cesarean_review') AND a.user_id = $1 AND a.health_record_id = s.id AND a.alert_type = s.alert_type
     WHERE l.archived_at IS NULL
       AND l.status NOT IN ('deceased', 'slaughtered')
       AND (s.record_type <> 'quarantine_clearance' OR $2 = 'veterinarian')

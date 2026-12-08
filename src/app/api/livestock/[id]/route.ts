@@ -4,7 +4,7 @@ import { requireRole } from "@/lib/auth";
 import { logActivity } from "@/lib/activity-log";
 import { cattleCategory, livestockFields, normalizeLivestock, validateLivestock, withCategory } from "@/lib/livestock";
 import { releaseExpiredQuarantines } from "@/lib/quarantine";
-import { lifecycleReasonOptions } from "@/lib/lifecycle-reasons";
+import { isWithinNeonatalDeathWindow, lifecycleReasonOptions, neonatalDeathCutoff } from "@/lib/lifecycle-reasons";
 
 const allowed = ["tag_number", ...livestockFields.filter((field) => field !== "quarantine_status")] as const;
 type Context = { params: Promise<{ id: string }> };
@@ -82,8 +82,9 @@ export async function DELETE(request: NextRequest, { params }: Context) {
     await client.query("BEGIN");
     const animal = await client.query("SELECT id, tag_number, status, sex, birth_date, has_calved FROM livestock WHERE id = $1 AND archived_at IS NULL FOR UPDATE", [id]);
     if (!animal.rows[0]) { await client.query("ROLLBACK"); return NextResponse.json({ error: "Livestock not found" }, { status: 404 }); }
-    const ageInDays = Math.floor((Date.parse(`${eventDate}T00:00:00Z`) - Date.parse(`${String(animal.rows[0].birth_date).slice(0, 10)}T00:00:00Z`)) / 86400000);
-    if (action === "neonatal_death" && (cattleCategory(animal.rows[0].sex, animal.rows[0].birth_date, animal.rows[0].has_calved) !== "Calf" || ageInDays < 0 || ageInDays > 28)) { await client.query("ROLLBACK"); return NextResponse.json({ error: "Neonatal death is only available for calves within 28 days of birth" }, { status: 400 }); }
+    const birthDate = String(animal.rows[0].birth_date).slice(0, 10);
+    const neonatalCutoff = neonatalDeathCutoff(birthDate);
+    if (action === "neonatal_death" && (cattleCategory(animal.rows[0].sex, animal.rows[0].birth_date, animal.rows[0].has_calved) !== "Calf" || !isWithinNeonatalDeathWindow(birthDate, eventDate))) { await client.query("ROLLBACK"); return NextResponse.json({ error: `Neonatal death must be within 28 days of birth${neonatalCutoff ? ` (on or before ${neonatalCutoff})` : ""}. Use Deceased for older cattle.` }, { status: 400 }); }
     if (action === "slaughtered" && cattleCategory(animal.rows[0].sex, animal.rows[0].birth_date, animal.rows[0].has_calved) === "Calf") { await client.query("ROLLBACK"); return NextResponse.json({ error: "Slaughtered is only available for cattle older than the Calf category" }, { status: 400 }); }
     if (action === "slaughtered" && !["active", "culled"].includes(animal.rows[0].status)) { await client.query("ROLLBACK"); return NextResponse.json({ error: "Only active or culled cattle can be marked slaughtered" }, { status: 409 }); }
     if (["deceased", "neonatal_death", "slaughtered"].includes(action) && eventDate < String(animal.rows[0].birth_date).slice(0, 10)) { await client.query("ROLLBACK"); return NextResponse.json({ error: "Outcome date cannot be before birth date" }, { status: 400 }); }
